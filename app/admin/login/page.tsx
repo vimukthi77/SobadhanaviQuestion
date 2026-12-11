@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Brand from "@/components/Brand";
+import Logo from "@/components/Logo";
 import { IconAlert, IconArrowLeft, IconArrowRight, IconLock, IconUser } from "@/components/Icons";
 import { api } from "@/lib/client";
 
@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
       <div className="login-wrap">
         <form className="login-card glass-strong rise" onSubmit={submit}>
           <div className="login-logo">
-            <Image src="/logo.png" alt="Sobadhanavi Limited" width={190} height={122} priority />
+            <Logo size={84} />
           </div>
           <div style={{ textAlign: "center" }}>
             <h1 style={{ fontSize: 24 }}>Administrator sign in</h1>

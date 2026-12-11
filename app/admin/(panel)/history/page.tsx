@@ -120,7 +120,7 @@ export default function HistoryPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sobadhanavi_results_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `exam_portal_results_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

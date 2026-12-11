@@ -1,15 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Brand from "@/components/Brand";
+import Logo from "@/components/Logo";
 import { IconAlert, IconArrowRight, IconClock, IconId, IconLock, IconPlus, IconShield, IconUser } from "@/components/Icons";
 import { api, candidateStore } from "@/lib/client";
 import { DEFAULT_SETTINGS } from "@/lib/papers";
 
-const INTRO_KEY = "soba_intro_seen";
+const INTRO_KEY = "exam_intro_seen";
 
 export default function WelcomePage() {
   const router = useRouter();
@@ -73,10 +73,10 @@ export default function WelcomePage() {
               <svg className="splash-ring" viewBox="0 0 148 148">
                 <circle cx="74" cy="74" r="70" />
               </svg>
-              <Image src="/logo-mark.png" alt="" width={96} height={96} priority />
+              <Logo size={96} />
             </div>
-            <div className="splash-title">Sobadhanavi</div>
-            <div className="splash-tag">towards a new future</div>
+            <div className="splash-title">Exam Portal</div>
+            <div className="splash-tag">online examination</div>
             <div className="splash-bar"><span /></div>
           </div>
         </div>
@@ -96,9 +96,9 @@ export default function WelcomePage() {
 
       <main className="hero">
         <section className="hero-copy">
-          <span className="eyebrow rise" style={delay(2)}>Sobadhanavi Limited</span>
+          <span className="eyebrow rise" style={delay(2)}>Online Examinations</span>
           <h1 className="rise" style={delay(3)}>
-            Welcome to <em>Sobadhanavi</em> Question
+            Welcome to the <em>Exam</em> Portal
           </h1>
           <p className="hero-lead rise" style={delay(4)}>
             The official examination portal for technical and safety certification. Enter your details to begin.

@@ -1,6 +1,6 @@
-# Sobadhanavi Question
+# Exam Portal
 
-Examination portal for Sobadhanavi Limited (Next.js 15 + MongoDB).
+Online examination portal (Next.js 15 + MongoDB).
 
 ## Run
 
@@ -16,8 +16,8 @@ Configuration lives in `.env.local` (never commit it):
 | Variable | Purpose |
 | --- | --- |
 | `MONGODB_URI` | MongoDB Atlas connection string |
-| `MONGODB_DB` | Database name (default `sobadhanavi_question`) |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Administrator login (default `admin` / `soba@1234`) |
+| `MONGODB_DB` | Database name (default `exam_portal`) |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Administrator login (default `admin` / `admin@1234`) |
 | `SESSION_SECRET` | Secret for signing admin sessions. Set a long random value in production. |
 
 In MongoDB Atlas, the server's IP address must be allowed under **Network Access**.

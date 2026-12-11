@@ -1,16 +1,16 @@
-import Image from "next/image";
 import Link from "next/link";
+import Logo from "./Logo";
 
 export default function Brand({ href = "/", compact = false }: { href?: string; compact?: boolean }) {
   return (
-    <Link href={href} className="brand" aria-label="Sobadhanavi Question home">
+    <Link href={href} className="brand" aria-label="Exam Portal home">
       <span className="brand-mark">
-        <Image src="/logo-mark.png" alt="" width={34} height={34} priority />
+        <Logo size={30} />
       </span>
       {!compact && (
         <span className="brand-text">
-          <strong>Sobadhanavi</strong>
-          <span>Question</span>
+          <strong>Exam</strong>
+          <span>Portal</span>
         </span>
       )}
     </Link>

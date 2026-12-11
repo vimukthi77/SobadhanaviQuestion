@@ -24,8 +24,8 @@ export interface Candidate {
   employeeId: string;
 }
 
-const CANDIDATE_KEY = "soba_candidate";
-const TOKENS_KEY = "soba_tokens";
+const CANDIDATE_KEY = "exam_candidate";
+const TOKENS_KEY = "exam_tokens";
 
 function readStore<T>(key: string, fallback: T): T {
   try {

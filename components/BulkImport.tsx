@@ -50,7 +50,7 @@ export default function BulkImport({
     const url = URL.createObjectURL(new Blob(["﻿" + CSV_TEMPLATE], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "sobadhanavi_questions_template.csv";
+    a.download = "exam_portal_questions_template.csv";
     a.click();
     URL.revokeObjectURL(url);
   }

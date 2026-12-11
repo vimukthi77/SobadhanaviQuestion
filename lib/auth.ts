@@ -1,11 +1,11 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 
-export const ADMIN_COOKIE = "soba_admin";
+export const ADMIN_COOKIE = "exam_admin";
 const SESSION_MS = 8 * 60 * 60 * 1000;
 
 function secret() {
-  return process.env.SESSION_SECRET || "sobadhanavi-dev-secret";
+  return process.env.SESSION_SECRET || "exam-portal-dev-secret";
 }
 
 function sign(payload: string) {
@@ -14,7 +14,7 @@ function sign(payload: string) {
 
 export function checkAdminCredentials(username: string, password: string) {
   const u = process.env.ADMIN_USERNAME || "admin";
-  const p = process.env.ADMIN_PASSWORD || "soba@1234";
+  const p = process.env.ADMIN_PASSWORD || "admin@1234";
   const a = crypto.createHash("sha256").update(`${username}\n${password}`).digest();
   const b = crypto.createHash("sha256").update(`${u}\n${p}`).digest();
   return crypto.timingSafeEqual(a, b);

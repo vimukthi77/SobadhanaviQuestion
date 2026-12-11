@@ -12,9 +12,9 @@ const quicksand = Quicksand({
 });
 
 export const metadata: Metadata = {
-  title: "Sobadhanavi Question",
-  description: "Examination portal of Sobadhanavi Limited",
-  icons: { icon: "/logo-mark.png" },
+  title: "Exam Portal",
+  description: "Online examination portal",
+  icons: { icon: "/logo.svg" },
 };
 
 export const viewport: Viewport = {

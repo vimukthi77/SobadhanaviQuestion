@@ -9,18 +9,25 @@ const MUTED: [number, number, number] = [93, 101, 133];
 const GREEN: [number, number, number] = [31, 138, 91];
 const RED: [number, number, number] = [192, 57, 43];
 
-async function loadLogo(): Promise<string | null> {
-  try {
-    const blob = await (await fetch("/logo.png")).blob();
-    return await new Promise((resolve) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result as string);
-      r.onerror = () => resolve(null);
-      r.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
+function drawLogo(doc: import("jspdf").jsPDF, x: number, y: number, size: number) {
+  const k = size / 48;
+  const X = (v: number) => x + v * k;
+  const Y = (v: number) => y + v * k;
+  doc.setFillColor(...PRIMARY);
+  doc.roundedRect(X(8), Y(4), 32 * k, 40 * k, 4 * k, 4 * k, "F");
+  doc.setFillColor(255, 255, 255);
+  doc.triangle(X(29), Y(4), X(40.5), Y(3.5), X(40.5), Y(15.5), "F");
+  doc.setFillColor(176, 176, 219);
+  doc.triangle(X(29), Y(4), X(29), Y(15), X(40), Y(15), "F");
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(X(14), Y(14), 10 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
+  doc.roundedRect(X(14), Y(21), 20 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
+  doc.roundedRect(X(14), Y(27), 14 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineWidth(3 * k);
+  doc.setLineCap("round");
+  doc.setLineJoin("round");
+  doc.lines([[3.5 * k, 3.5 * k], [7.5 * k, -7.5 * k]], X(15.5), Y(35.5));
 }
 
 async function createDoc(title: string, subtitle: string) {
@@ -29,16 +36,15 @@ async function createDoc(title: string, subtitle: string) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const w = doc.internal.pageSize.getWidth();
 
-  const logo = await loadLogo();
-  if (logo) doc.addImage(logo, "PNG", 14, 10, 30, 20);
+  drawLogo(doc, 14, 9, 22);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
   doc.setTextColor(...NAVY);
-  doc.text("SOBADHANAVI LIMITED", w - 14, 18, { align: "right" });
+  doc.text("EXAM PORTAL", w - 14, 18, { align: "right" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
-  doc.text("Sobadhanavi Question - Examination Portal", w - 14, 24, { align: "right" });
+  doc.text("Online Examination Portal", w - 14, 24, { align: "right" });
 
   doc.setDrawColor(...PRIMARY);
   doc.setLineWidth(0.6);
