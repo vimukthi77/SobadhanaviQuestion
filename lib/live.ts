@@ -34,6 +34,7 @@ export function liveView(a: AttemptDoc) {
     id: String(a._id),
     name: a.name,
     employeeId: a.employeeId,
+    department: a.department ?? null,
     paper: a.paper,
     startedAt: a.startedAt,
     expiresAt: a.expiresAt,

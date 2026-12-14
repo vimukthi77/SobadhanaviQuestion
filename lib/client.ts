@@ -1,5 +1,7 @@
 "use client";
 
+import type { DepartmentKey } from "./papers";
+
 export async function api<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
   const { json, ...rest } = init || {};
   const res = await fetch(url, {
@@ -22,6 +24,8 @@ export class ApiError extends Error {
 export interface Candidate {
   name: string;
   employeeId: string;
+  /** Missing for candidates saved before departments were introduced; they must sign in again. */
+  department?: DepartmentKey;
 }
 
 const CANDIDATE_KEY = "exam_candidate";

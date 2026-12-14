@@ -10,6 +10,7 @@ function view(q: QuestionDoc) {
   return {
     id: String(q._id),
     paper: q.paper,
+    department: q.department ?? null,
     text: q.text,
     options: q.options,
     correctIndex: q.correctIndex,

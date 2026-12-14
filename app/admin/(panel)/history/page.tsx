@@ -5,13 +5,14 @@ import Modal from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { IconAlert, IconDownload, IconEye, IconFile, IconHistory, IconRefresh, IconSearch, IconTrash } from "@/components/Icons";
 import { api, formatDate, formatPercent } from "@/lib/client";
-import { OPTION_LETTERS, PAPERS, PAPER_KEYS, SUBMIT_REASON_LABEL, type PaperKey, type SubmitReason } from "@/lib/papers";
+import { DEPARTMENTS, DEPARTMENT_KEYS, OPTION_LETTERS, PAPERS, PAPER_KEYS, SUBMIT_REASON_LABEL, departmentTitle, type DepartmentKey, type PaperKey, type SubmitReason } from "@/lib/papers";
 import { downloadAttemptReport, type AttemptDetail } from "@/lib/pdf";
 
 interface Row {
   id: string;
   name: string;
   employeeId: string;
+  department: DepartmentKey | null;
   paper: PaperKey;
   status: "in_progress" | "submitted";
   startedAt: string;
@@ -26,6 +27,7 @@ interface Row {
 }
 
 type PaperFilter = "all" | PaperKey;
+type DeptFilter = "all" | DepartmentKey;
 type ResultFilter = "all" | "pass" | "fail" | "in_progress";
 
 function csvCell(v: unknown) {
@@ -38,6 +40,7 @@ export default function HistoryPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState("");
   const [paper, setPaper] = useState<PaperFilter>("all");
+  const [dept, setDept] = useState<DeptFilter>("all");
   const [result, setResult] = useState<ResultFilter>("all");
   const [search, setSearch] = useState("");
   const [detail, setDetail] = useState<AttemptDetail | null>(null);
@@ -63,12 +66,13 @@ export default function HistoryPage() {
     const s = search.trim().toLowerCase();
     return rows.filter((r) => {
       if (paper !== "all" && r.paper !== paper) return false;
+      if (dept !== "all" && r.department !== dept) return false;
       if (result === "pass" && r.passed !== true) return false;
       if (result === "fail" && r.passed !== false) return false;
       if (result === "in_progress" && r.status !== "in_progress") return false;
       return !s || r.name.toLowerCase().includes(s) || r.employeeId.toLowerCase().includes(s);
     });
-  }, [rows, paper, result, search]);
+  }, [rows, paper, dept, result, search]);
 
   async function fetchDetail(id: string) {
     setLoadingId(id);
@@ -105,10 +109,10 @@ export default function HistoryPage() {
   }
 
   function exportCsv() {
-    const head = ["Name", "Employee ID", "Paper", "Status", "Score", "Total", "Percentage", "Pass mark", "Result", "Submission", "Started", "Submitted"];
+    const head = ["Name", "Employee ID", "Department", "Paper", "Status", "Score", "Total", "Percentage", "Pass mark", "Result", "Submission", "Started", "Submitted"];
     const lines = filtered.map((r) =>
       [
-        r.name, r.employeeId, `${PAPERS[r.paper].label} ${PAPERS[r.paper].title}`,
+        r.name, r.employeeId, departmentTitle(r.department), `${PAPERS[r.paper].label} ${PAPERS[r.paper].title}`,
         r.status === "submitted" ? "Submitted" : "In progress",
         r.score, r.total, r.percentage, r.passMark,
         r.passed === null ? "" : r.passed ? "PASS" : "FAIL",
@@ -147,6 +151,13 @@ export default function HistoryPage() {
           ))}
         </div>
         <div className="seg">
+          {(["all", ...DEPARTMENT_KEYS] as DeptFilter[]).map((k) => (
+            <button key={k} className={dept === k ? "on" : ""} onClick={() => setDept(k)}>
+              {k === "all" ? "All departments" : DEPARTMENTS[k].short}
+            </button>
+          ))}
+        </div>
+        <div className="seg">
           {([["all", "Any result"], ["pass", "Passed"], ["fail", "Failed"], ["in_progress", "In progress"]] as [ResultFilter, string][]).map(([k, l]) => (
             <button key={k} className={result === k ? "on" : ""} onClick={() => setResult(k)}>{l}</button>
           ))}
@@ -180,7 +191,7 @@ export default function HistoryPage() {
               <tbody>
                 {filtered.map((r) => (
                   <tr key={r.id}>
-                    <td><div className="cell-strong">{r.name}</div><div className="cell-sub">{r.employeeId}</div></td>
+                    <td><div className="cell-strong">{r.name}</div><div className="cell-sub">{r.employeeId} · {departmentTitle(r.department)}</div></td>
                     <td className="nowrap">{PAPERS[r.paper].label}<div className="cell-sub">{PAPERS[r.paper].title}</div></td>
                     <td className="nowrap">
                       {r.status === "submitted" ? <><strong>{r.score}/{r.total}</strong> <span className="muted">· {formatPercent(r.percentage)}</span></> : <span className="muted">{r.answered}/{r.total} answered</span>}
@@ -211,7 +222,7 @@ export default function HistoryPage() {
         onClose={() => setDetail(null)}
         size="xl"
         title={detail ? `${detail.name} · ${detail.employeeId}` : ""}
-        subtitle={detail ? `${PAPERS[detail.paper].label}: ${PAPERS[detail.paper].title}` : ""}
+        subtitle={detail ? `${PAPERS[detail.paper].label}: ${PAPERS[detail.paper].title} · ${departmentTitle(detail.department)}` : ""}
         footer={
           detail && (
             <>

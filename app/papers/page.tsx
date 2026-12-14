@@ -9,7 +9,7 @@ import {
   IconAlert, IconArrowRight, IconCheck, IconClock, IconCpu, IconDownload, IconEye, IconFile, IconLock, IconLogout, IconShield, IconVideo,
 } from "@/components/Icons";
 import { api, candidateStore, formatDate, formatPercent, tokenStore, type Candidate } from "@/lib/client";
-import { PAPERS, PAPER_KEYS, type PaperKey } from "@/lib/papers";
+import { PAPERS, PAPER_KEYS, departmentTitle, isDepartmentKey, type PaperKey } from "@/lib/papers";
 import { downloadMarksSheet } from "@/lib/pdf";
 import { CAMERA_CONSTRAINTS, cameraErrorMessage, cameraUnsupportedReason } from "@/lib/webrtc";
 
@@ -51,7 +51,7 @@ export default function PapersPage() {
     try {
       setLoadError("");
       const [p, s] = await Promise.all([
-        api<PapersResponse>("/api/papers"),
+        api<PapersResponse>(`/api/papers?department=${encodeURIComponent(c.department ?? "")}`),
         api<{ attempts: Record<PaperKey, AttemptSummary | null> }>(
           `/api/candidate/status?employeeId=${encodeURIComponent(c.employeeId)}`,
         ),
@@ -65,7 +65,8 @@ export default function PapersPage() {
 
   useEffect(() => {
     const c = candidateStore.get();
-    if (!c) {
+    // Candidates saved before departments were introduced must sign in again to choose one.
+    if (!c || !isDepartmentKey(c.department)) {
       router.replace("/");
       return;
     }
@@ -139,7 +140,7 @@ export default function PapersPage() {
               <span className="chip-avatar">{initials}</span>
               <span style={{ lineHeight: 1.2 }}>
                 <strong style={{ display: "block", fontSize: 14 }}>{candidate.name}</strong>
-                <span className="muted" style={{ fontSize: 12 }}>{candidate.employeeId}</span>
+                <span className="muted" style={{ fontSize: 12 }}>{candidate.employeeId} · {departmentTitle(candidate.department)}</span>
               </span>
             </div>
             <button className="icon-btn" onClick={signOut} title="Change candidate" aria-label="Change candidate">

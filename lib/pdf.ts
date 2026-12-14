@@ -1,6 +1,6 @@
 "use client";
 
-import { OPTION_LETTERS, PAPERS, SUBMIT_REASON_LABEL, type PaperKey, type SubmitReason } from "./papers";
+import { OPTION_LETTERS, PAPERS, SUBMIT_REASON_LABEL, departmentTitle, type DepartmentKey, type PaperKey, type SubmitReason } from "./papers";
 import { formatDate, formatPercent } from "./client";
 import { LOGO_SRC } from "@/components/Logo";
 
@@ -93,7 +93,7 @@ export interface MarkRow {
 }
 
 /** Candidate-facing result sheet. Contains marks only, never questions or answers. */
-export async function downloadMarksSheet(candidate: { name: string; employeeId: string }, rows: MarkRow[]) {
+export async function downloadMarksSheet(candidate: { name: string; employeeId: string; department?: DepartmentKey | null }, rows: MarkRow[]) {
   const { doc, autoTable } = await createDoc(
     "Examination Result Sheet",
     "This document lists examination marks only.",
@@ -107,6 +107,7 @@ export async function downloadMarksSheet(candidate: { name: string; employeeId: 
     body: [
       ["Candidate name", candidate.name],
       ["Employee ID", candidate.employeeId],
+      ["Department", departmentTitle(candidate.department)],
     ],
   });
 
@@ -150,6 +151,7 @@ export interface AttemptDetail {
   id: string;
   name: string;
   employeeId: string;
+  department: DepartmentKey | null;
   paper: PaperKey;
   status: string;
   startedAt: string;
@@ -178,6 +180,7 @@ export async function downloadAttemptReport(a: AttemptDetail) {
     columnStyles: { 0: { fontStyle: "bold", cellWidth: 38, textColor: MUTED }, 2: { fontStyle: "bold", cellWidth: 32, textColor: MUTED } },
     body: [
       ["Candidate name", a.name, "Employee ID", a.employeeId],
+      ["Department", departmentTitle(a.department), "Paper", PAPERS[a.paper].title],
       ["Marks", a.score === null ? "-" : `${a.score} / ${a.total}`, "Percentage", formatPercent(a.percentage)],
       ["Pass mark", `${a.passMark}%`, "Result", a.passed === null ? "In progress" : a.passed ? "PASS" : "FAIL"],
       ["Started", formatDate(a.startedAt), "Submitted", formatDate(a.submittedAt)],

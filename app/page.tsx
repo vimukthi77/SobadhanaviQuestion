@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Brand from "@/components/Brand";
 import Logo from "@/components/Logo";
-import { IconAlert, IconArrowRight, IconClock, IconId, IconLock, IconPlus, IconShield, IconUser } from "@/components/Icons";
+import { IconAlert, IconArrowRight, IconClock, IconId, IconLock, IconPlus, IconShield, IconUser, IconUsers } from "@/components/Icons";
 import { api, candidateStore } from "@/lib/client";
-import { DEFAULT_SETTINGS } from "@/lib/papers";
+import { DEFAULT_SETTINGS, DEPARTMENTS, DEPARTMENT_KEYS, isDepartmentKey, type DepartmentKey } from "@/lib/papers";
 
 const INTRO_KEY = "exam_intro_seen";
 
@@ -16,6 +16,7 @@ export default function WelcomePage() {
   const [intro, setIntro] = useState<boolean | null>(null);
   const [name, setName] = useState("");
   const [employeeId, setEmployeeId] = useState("");
+  const [department, setDepartment] = useState<DepartmentKey | "">("");
   const [error, setError] = useState("");
   const [passMarks, setPassMarks] = useState({
     technical: DEFAULT_SETTINGS.papers.technical.passMark,
@@ -36,6 +37,7 @@ export default function WelcomePage() {
     if (c) {
       setName(c.name);
       setEmployeeId(c.employeeId);
+      if (isDepartmentKey(c.department)) setDepartment(c.department);
     }
     api<{ papers: { key: "technical" | "safety"; passMark: number }[] }>("/api/papers")
       .then((d) => {
@@ -57,8 +59,9 @@ export default function WelcomePage() {
     const id = employeeId.trim().toUpperCase();
     if (n.length < 2) return setError("Please enter your full name.");
     if (!/^[A-Z0-9\-/_.]{2,40}$/.test(id)) return setError("Please enter a valid employee ID (letters, numbers, - / _ .).");
+    if (!department) return setError("Please select your department.");
     setError("");
-    candidateStore.set({ name: n, employeeId: id });
+    candidateStore.set({ name: n, employeeId: id, department });
     router.push("/papers");
   }
 
@@ -135,6 +138,23 @@ export default function WelcomePage() {
                     autoComplete="off"
                     maxLength={40}
                   />
+                </div>
+              </div>
+              <div className="field" style={{ gridColumn: "1 / -1" }}>
+                <label htmlFor="dept">Department</label>
+                <div className="input-wrap">
+                  <IconUsers size={18} />
+                  <select
+                    id="dept"
+                    className="select"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value as DepartmentKey | "")}
+                  >
+                    <option value="" disabled>Select your department</option>
+                    {DEPARTMENT_KEYS.map((k) => (
+                      <option key={k} value={k}>{DEPARTMENTS[k].title}</option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>

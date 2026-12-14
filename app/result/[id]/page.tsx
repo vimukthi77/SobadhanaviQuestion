@@ -5,13 +5,14 @@ import { useEffect, useState } from "react";
 import Brand from "@/components/Brand";
 import { IconAlert, IconArrowLeft, IconCheck, IconDownload, IconEye, IconX } from "@/components/Icons";
 import { api, formatDate, formatPercent, tokenStore } from "@/lib/client";
-import { OPTION_LETTERS, PAPERS, SUBMIT_REASON_LABEL, type PaperKey, type SubmitReason } from "@/lib/papers";
+import { OPTION_LETTERS, PAPERS, SUBMIT_REASON_LABEL, departmentTitle, type DepartmentKey, type PaperKey, type SubmitReason } from "@/lib/papers";
 import { downloadMarksSheet } from "@/lib/pdf";
 
 interface ResultData {
   id: string;
   name: string;
   employeeId: string;
+  department: DepartmentKey | null;
   paper: PaperKey;
   status: "in_progress" | "submitted";
   submittedAt: string;
@@ -112,7 +113,7 @@ export default function ResultPage() {
               <span className={`badge ${data.passed ? "badge-pass" : "badge-fail"}`} style={{ height: 32, fontSize: 13, padding: "0 16px" }}>
                 {data.passed ? <IconCheck size={15} /> : <IconX size={15} />} {data.passed ? "Passed" : "Not passed"}
               </span>
-              <span className="muted">{data.name} · {data.employeeId}</span>
+              <span className="muted">{data.name} · {data.employeeId}{data.department ? ` · ${departmentTitle(data.department)}` : ""}</span>
             </div>
 
             <div className="result-stats">

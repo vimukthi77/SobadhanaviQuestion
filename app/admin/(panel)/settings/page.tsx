@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
-import { IconAlert, IconCheck, IconCpu, IconLock, IconShield } from "@/components/Icons";
+import { IconAlert, IconCheck, IconCpu, IconLock, IconShield, IconUsers } from "@/components/Icons";
 import { api } from "@/lib/client";
-import { PAPERS, PAPER_KEYS, type PaperKey, type PaperSettings, type Settings } from "@/lib/papers";
+import { DEPARTMENTS, DEPARTMENT_KEYS, PAPERS, PAPER_KEYS, mixTotal, type DepartmentKey, type PaperKey, type PaperSettings, type Settings } from "@/lib/papers";
 
 function NumberField({
   value, onChange, min, max, suffix,
@@ -40,12 +40,25 @@ export default function SettingsPage() {
     setSettings((s) => (s ? { ...s, papers: { ...s.papers, [key]: { ...s.papers[key], ...patch } } } : s));
   }
 
+  function setMix(cand: DepartmentKey, qd: DepartmentKey, v: number) {
+    setSettings((s) =>
+      s ? { ...s, technicalMix: { ...s.technicalMix, [cand]: { ...s.technicalMix[cand], [qd]: v } } } : s,
+    );
+  }
+
   function problems(s: Settings) {
     for (const k of PAPER_KEYS) {
       const p = s.papers[k];
       if (!(p.passMark >= 0 && p.passMark <= 100)) return `${PAPERS[k].title}: pass mark must be between 0 and 100.`;
-      if (!(p.questionCount >= 1 && p.questionCount <= 500)) return `${PAPERS[k].title}: questions per paper must be between 1 and 500.`;
+      if (k !== "technical" && !(p.questionCount >= 1 && p.questionCount <= 500)) return `${PAPERS[k].title}: questions per paper must be between 1 and 500.`;
       if (!(p.durationMinutes >= 1 && p.durationMinutes <= 600)) return `${PAPERS[k].title}: duration must be between 1 and 600 minutes.`;
+    }
+    for (const cand of DEPARTMENT_KEYS) {
+      const m = s.technicalMix[cand];
+      for (const qd of DEPARTMENT_KEYS) {
+        if (!(m[qd] >= 0 && m[qd] <= 500)) return `${DEPARTMENTS[cand].title}: question counts must be between 0 and 500.`;
+      }
+      if (mixTotal(m) < 1) return `${DEPARTMENTS[cand].title}: the technical paper needs at least one question.`;
     }
     if (!(s.maxAnswerSelections >= 1 && s.maxAnswerSelections <= 10)) return "Answer selection limit must be between 1 and 10.";
     return "";
@@ -105,10 +118,17 @@ export default function SettingsPage() {
                       <div className="text"><strong>Minimum passing mark</strong><span>Percentage required to pass</span></div>
                       <NumberField value={p.passMark} min={0} max={100} suffix="%" onChange={(v) => setPaper(k, { passMark: v })} />
                     </div>
-                    <div className="setting-row">
-                      <div className="text"><strong>Questions per candidate</strong><span>Drawn at random from the question bank</span></div>
-                      <NumberField value={p.questionCount} min={1} max={500} onChange={(v) => setPaper(k, { questionCount: v })} />
-                    </div>
+                    {k === "technical" ? (
+                      <div className="setting-row">
+                        <div className="text"><strong>Questions per candidate</strong><span>Set by department in the question mix below</span></div>
+                        <span className="badge badge-muted">By department</span>
+                      </div>
+                    ) : (
+                      <div className="setting-row">
+                        <div className="text"><strong>Questions per candidate</strong><span>Drawn at random from the question bank</span></div>
+                        <NumberField value={p.questionCount} min={1} max={500} onChange={(v) => setPaper(k, { questionCount: v })} />
+                      </div>
+                    )}
                     <div className="setting-row">
                       <div className="text"><strong>Time limit</strong><span>Paper is auto-submitted when time ends</span></div>
                       <NumberField value={p.durationMinutes} min={1} max={600} suffix="min" onChange={(v) => setPaper(k, { durationMinutes: v })} />
@@ -118,6 +138,46 @@ export default function SettingsPage() {
               );
             })}
           </div>
+
+          <section className="glass card rise d3" style={{ marginTop: 20 }}>
+            <div className="section-title" style={{ marginBottom: 4, flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+              <h3 style={{ display: "flex", gap: 10, alignItems: "center" }}><IconUsers size={20} /> Technical paper: questions by department</h3>
+              <p className="muted" style={{ fontSize: 13.5 }}>
+                For each candidate department, choose how many questions are drawn from each department&apos;s question bank.
+                Each candidate selects their department when they sign in. The safety paper is not affected.
+              </p>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Candidate department</th>
+                    {DEPARTMENT_KEYS.map((qd) => <th key={qd} title={`${DEPARTMENTS[qd].title} questions`}>{DEPARTMENTS[qd].short} Qs</th>)}
+                    <th style={{ textAlign: "right" }}>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {DEPARTMENT_KEYS.map((cand) => {
+                    const m = settings.technicalMix[cand];
+                    const total = mixTotal(m);
+                    return (
+                      <tr key={cand}>
+                        <td className="cell-strong nowrap">{DEPARTMENTS[cand].title}</td>
+                        {DEPARTMENT_KEYS.map((qd) => (
+                          <td key={qd}>
+                            <NumberField value={m[qd]} min={0} max={500} onChange={(v) => setMix(cand, qd, v)} />
+                          </td>
+                        ))}
+                        <td className="nowrap" style={{ textAlign: "right" }}>
+                          <strong>{Number.isFinite(total) ? total : "-"}</strong> <span className="muted">questions</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <section className="glass card rise d4" style={{ marginTop: 20 }}>
             <div className="section-title" style={{ marginBottom: 4 }}>

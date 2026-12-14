@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getDb } from "@/lib/mongodb";
 import { getSettings } from "@/lib/settings";
 import { attemptsCol, questionsCol } from "@/lib/attempts";
-import { PAPERS, PAPER_KEYS } from "@/lib/papers";
+import { PAPERS, PAPER_KEYS, departmentTitle } from "@/lib/papers";
 import { IconAlert, IconArrowRight, IconChart, IconCpu, IconShield, IconUsers } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +79,7 @@ export default async function Dashboard() {
                   <tbody>
                     {recent.map((a) => (
                       <tr key={String(a._id)}>
-                        <td><div className="cell-strong">{a.name}</div><div className="cell-sub">{a.employeeId}</div></td>
+                        <td><div className="cell-strong">{a.name}</div><div className="cell-sub">{a.employeeId} · {departmentTitle(a.department)}</div></td>
                         <td>{PAPERS[a.paper].label}</td>
                         <td className="nowrap">{a.score}/{a.total} · {a.percentage}%</td>
                         <td><span className={`badge ${a.passed ? "badge-pass" : "badge-fail"}`}>{a.passed ? "Pass" : "Fail"}</span></td>

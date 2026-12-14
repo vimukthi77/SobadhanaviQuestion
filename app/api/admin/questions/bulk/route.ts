@@ -1,10 +1,14 @@
 import type { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { questionsCol } from "@/lib/attempts";
-import { isPaperKey } from "@/lib/papers";
+import { isDepartmentKey, isPaperKey } from "@/lib/papers";
 import { fail, ok, readJson, requireAdmin, serverError, toObjectId } from "@/lib/http";
 
-/** Bulk actions on selected questions: { action: "delete" | "move", ids: string[], paper? } */
+/**
+ * Bulk actions on selected questions:
+ * { action: "delete" | "move" | "department", ids: string[], paper?, department? }
+ * "department" assigns a department and places the questions in the technical paper.
+ */
 export async function POST(req: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
@@ -21,9 +25,19 @@ export async function POST(req: Request) {
       return ok({ affected: res.deletedCount });
     }
     if (body.action === "move" && isPaperKey(body.paper)) {
+      // Only technical questions carry a department.
       const res = await questionsCol(db).updateMany(
         { _id: { $in: ids } },
-        { $set: { paper: body.paper, updatedAt: new Date() } },
+        body.paper === "safety"
+          ? { $set: { paper: body.paper, updatedAt: new Date() }, $unset: { department: "" } }
+          : { $set: { paper: body.paper, updatedAt: new Date() } },
+      );
+      return ok({ affected: res.modifiedCount });
+    }
+    if (body.action === "department" && isDepartmentKey(body.department)) {
+      const res = await questionsCol(db).updateMany(
+        { _id: { $in: ids } },
+        { $set: { paper: "technical", department: body.department, updatedAt: new Date() } },
       );
       return ok({ affected: res.modifiedCount });
     }

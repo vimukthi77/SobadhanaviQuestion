@@ -1,11 +1,13 @@
 import crypto from "crypto";
 import { ObjectId, type Db } from "mongodb";
-import type { PaperKey, SubmitReason } from "./papers";
+import { DEPARTMENT_KEYS, isDepartmentKey, type DepartmentKey, type PaperKey, type SubmitReason } from "./papers";
 import { getSettings } from "./settings";
 
 export interface QuestionDoc {
   _id: ObjectId;
   paper: PaperKey;
+  /** Technical questions only: the department the question belongs to. */
+  department?: DepartmentKey;
   text: string;
   options: string[];
   correctIndex: number;
@@ -15,6 +17,8 @@ export interface QuestionDoc {
 
 export interface AttemptItem {
   questionId: ObjectId;
+  /** Department of the question (technical paper only). */
+  department?: DepartmentKey;
   text: string;
   /** Options in the order shown to this candidate. */
   options: string[];
@@ -29,6 +33,8 @@ export interface AttemptDoc {
   token: string;
   name: string;
   employeeId: string;
+  /** Candidate's department. Missing on attempts created before departments existed. */
+  department?: DepartmentKey;
   paper: PaperKey;
   items: AttemptItem[];
   status: "in_progress" | "submitted";
@@ -74,23 +80,31 @@ export const questionsCol = (db: Db) => db.collection<QuestionDoc>("questions");
  * so candidates sitting the paper at the same time receive different questions whenever
  * the question bank is large enough. Option order is shuffled per candidate as well.
  */
-export function createAttempt(db: Db, name: string, employeeId: string, paper: PaperKey) {
+export function createAttempt(db: Db, name: string, employeeId: string, department: DepartmentKey, paper: PaperKey) {
   // Serialize so candidates starting at the same instant still see each other's question sets.
-  const run = startQueue.then(() => buildAttempt(db, name, employeeId, paper));
+  const run = startQueue.then(() => buildAttempt(db, name, employeeId, department, paper));
   startQueue = run.catch(() => undefined);
   return run;
 }
 
 let startQueue: Promise<unknown> = Promise.resolve();
 
-async function buildAttempt(db: Db, name: string, employeeId: string, paper: PaperKey) {
+type PoolQuestion = Pick<QuestionDoc, "_id" | "department" | "text" | "options" | "correctIndex">;
+
+/** Picks `count` questions, preferring ones not currently in use by other candidates. */
+function pick(pool: PoolQuestion[], inUse: Set<string>, count: number) {
+  const fresh = shuffle(pool.filter((q) => !inUse.has(String(q._id))));
+  const shared = shuffle(pool.filter((q) => inUse.has(String(q._id))));
+  return [...fresh, ...shared].slice(0, Math.min(count, pool.length));
+}
+
+async function buildAttempt(db: Db, name: string, employeeId: string, department: DepartmentKey, paper: PaperKey) {
   const settings = await getSettings(db);
   const paperSettings = settings.papers[paper];
 
   const pool = await questionsCol(db)
-    .find({ paper }, { projection: { text: 1, options: 1, correctIndex: 1 } })
+    .find({ paper }, { projection: { department: 1, text: 1, options: 1, correctIndex: 1 } })
     .toArray();
-  if (pool.length === 0) return null;
 
   const active = await attemptsCol(db)
     .find(
@@ -100,15 +114,24 @@ async function buildAttempt(db: Db, name: string, employeeId: string, paper: Pap
     .toArray();
   const inUse = new Set(active.flatMap((a) => a.items.map((i) => String(i.questionId))));
 
-  const fresh = shuffle(pool.filter((q) => !inUse.has(String(q._id))));
-  const shared = shuffle(pool.filter((q) => inUse.has(String(q._id))));
-  const count = Math.min(paperSettings.questionCount, pool.length);
-  const chosen = shuffle([...fresh, ...shared].slice(0, count));
+  let chosen: PoolQuestion[];
+  if (paper === "technical") {
+    // The technical paper mixes questions from each department in the numbers set for the candidate's department.
+    const mix = settings.technicalMix[department];
+    chosen = DEPARTMENT_KEYS.flatMap((d) =>
+      pick(pool.filter((q) => q.department === d), inUse, mix[d]),
+    );
+  } else {
+    chosen = pick(pool, inUse, paperSettings.questionCount);
+  }
+  if (chosen.length === 0) return null;
+  chosen = shuffle(chosen);
 
   const items: AttemptItem[] = chosen.map((q) => {
     const order = shuffle(q.options.map((_, i) => i));
     return {
       questionId: q._id,
+      ...(q.department ? { department: q.department } : {}),
       text: q.text,
       options: order.map((i) => q.options[i]),
       correctIndex: order.indexOf(q.correctIndex),
@@ -123,6 +146,7 @@ async function buildAttempt(db: Db, name: string, employeeId: string, paper: Pap
     token: crypto.randomBytes(24).toString("base64url"),
     name: name.trim(),
     employeeId: normalizeEmployeeId(employeeId),
+    department,
     paper,
     items,
     status: "in_progress",
@@ -179,6 +203,7 @@ export function candidateView(a: AttemptDoc) {
     id: String(a._id),
     name: a.name,
     employeeId: a.employeeId,
+    department: a.department ?? null,
     paper: a.paper,
     status: a.status,
     startedAt: a.startedAt,
@@ -218,6 +243,7 @@ export function summaryView(a: AttemptDoc) {
     id: String(a._id),
     name: a.name,
     employeeId: a.employeeId,
+    department: a.department ?? null,
     paper: a.paper,
     status: a.status,
     startedAt: a.startedAt,
@@ -244,5 +270,9 @@ export function validateQuestion(input: unknown): { ok: true; value: Omit<Questi
   if (new Set(options.map((o) => o.toLowerCase())).size !== 5) return { ok: false, error: "Options must be different from each other" };
   const correctIndex = Number(q.correctIndex);
   if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 4) return { ok: false, error: "Select the correct answer" };
+  if (paper === "technical") {
+    if (!isDepartmentKey(q.department)) return { ok: false, error: "Select the department for this technical question" };
+    return { ok: true, value: { paper, department: q.department, text, options, correctIndex } };
+  }
   return { ok: true, value: { paper, text, options, correctIndex } };
 }

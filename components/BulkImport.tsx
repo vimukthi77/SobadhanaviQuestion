@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Modal from "./Modal";
 import { IconAlert, IconDownload, IconUpload } from "./Icons";
 import { CSV_TEMPLATE, parseQuestions } from "@/lib/importParser";
-import { OPTION_LETTERS, PAPERS, PAPER_KEYS, type PaperKey } from "@/lib/papers";
+import { DEPARTMENTS, DEPARTMENT_KEYS, OPTION_LETTERS, PAPERS, PAPER_KEYS, type DepartmentKey, type PaperKey } from "@/lib/papers";
 
 const TEXT_EXAMPLE = `1. What is the first step before servicing electrical equipment?
 A) Inform the supervisor
@@ -19,28 +19,37 @@ Answer: B
 export default function BulkImport({
   open,
   defaultPaper,
+  defaultDepartment = null,
   onClose,
   onImport,
 }: {
   open: boolean;
   defaultPaper: PaperKey;
+  defaultDepartment?: DepartmentKey | null;
   onClose: () => void;
-  onImport: (paper: PaperKey, questions: { text: string; options: string[]; correctIndex: number }[]) => Promise<boolean>;
+  onImport: (
+    paper: PaperKey,
+    department: DepartmentKey | null,
+    questions: { text: string; options: string[]; correctIndex: number }[],
+  ) => Promise<boolean>;
 }) {
   const [paper, setPaper] = useState<PaperKey>(defaultPaper);
+  const [department, setDepartment] = useState<DepartmentKey | null>(defaultDepartment);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (open) {
       setPaper(defaultPaper);
+      setDepartment(defaultDepartment);
       setText("");
     }
-  }, [open, defaultPaper]);
+  }, [open, defaultPaper, defaultDepartment]);
 
   const parsed = useMemo(() => parseQuestions(text), [text]);
   const valid = parsed.filter((p) => !p.error);
   const invalid = parsed.length - valid.length;
+  const needsDepartment = paper === "technical" && !department;
 
   async function readFile(file: File) {
     setText(await file.text());
@@ -56,8 +65,9 @@ export default function BulkImport({
   }
 
   async function run() {
+    if (needsDepartment) return;
     setBusy(true);
-    const ok = await onImport(paper, valid.map(({ text, options, correctIndex }) => ({ text, options, correctIndex })));
+    const ok = await onImport(paper, paper === "technical" ? department : null, valid.map(({ text, options, correctIndex }) => ({ text, options, correctIndex })));
     setBusy(false);
     if (ok) onClose();
   }
@@ -72,7 +82,7 @@ export default function BulkImport({
       footer={
         <>
           <button className="btn btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
-          <button className="btn btn-primary" onClick={run} disabled={busy || valid.length === 0 || invalid > 0}>
+          <button className="btn btn-primary" onClick={run} disabled={busy || valid.length === 0 || invalid > 0 || needsDepartment}>
             {busy ? <span className="spinner" /> : <IconUpload size={18} />}
             Import {valid.length} question{valid.length === 1 ? "" : "s"}
           </button>
@@ -91,6 +101,19 @@ export default function BulkImport({
               ))}
             </div>
           </div>
+          {paper === "technical" && (
+            <div className="field">
+              <label>Department</label>
+              <div className="seg" style={{ alignSelf: "flex-start", flexWrap: "wrap" }}>
+                {DEPARTMENT_KEYS.map((d) => (
+                  <button key={d} type="button" className={department === d ? "on" : ""} onClick={() => setDepartment(d)}>
+                    {DEPARTMENTS[d].title}
+                  </button>
+                ))}
+              </div>
+              {needsDepartment && <span className="cell-sub">Select the department these technical questions belong to.</span>}
+            </div>
+          )}
           <div className="field">
             <label htmlFor="bulk">Questions</label>
             <textarea

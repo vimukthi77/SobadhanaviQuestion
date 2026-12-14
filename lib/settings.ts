@@ -1,5 +1,5 @@
 import type { Db } from "mongodb";
-import { DEFAULT_SETTINGS, PAPER_KEYS, type Settings } from "./papers";
+import { DEFAULT_SETTINGS, DEPARTMENT_KEYS, PAPER_KEYS, mixTotal, type Settings } from "./papers";
 
 const SETTINGS_ID = "global";
 
@@ -21,8 +21,18 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       durationMinutes: clamp(p.durationMinutes, 1, 600, d.durationMinutes),
     };
   }
+  const technicalMix = {} as Settings["technicalMix"];
+  for (const cand of DEPARTMENT_KEYS) {
+    const d = DEFAULT_SETTINGS.technicalMix[cand];
+    const m = (src.technicalMix?.[cand] || {}) as Partial<Settings["technicalMix"][typeof cand]>;
+    technicalMix[cand] = {} as Settings["technicalMix"][typeof cand];
+    for (const qd of DEPARTMENT_KEYS) technicalMix[cand][qd] = clamp(m[qd], 0, 500, d[qd]);
+    // A technical paper needs at least one question.
+    if (mixTotal(technicalMix[cand]) === 0) technicalMix[cand] = { ...d };
+  }
   return {
     papers,
+    technicalMix,
     maxAnswerSelections: clamp(src.maxAnswerSelections, 1, 10, DEFAULT_SETTINGS.maxAnswerSelections),
     autoSubmitOnTabSwitch:
       typeof src.autoSubmitOnTabSwitch === "boolean"

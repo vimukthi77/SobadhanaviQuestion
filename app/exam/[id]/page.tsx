@@ -8,7 +8,7 @@ import { useToast } from "@/components/Toast";
 import { CameraPreview, useCandidateCamera } from "@/components/CandidateCamera";
 import { IconAlert, IconArrowLeft, IconArrowRight, IconCheck, IconClock, IconFlag, IconLock, IconVideo } from "@/components/Icons";
 import { api, ApiError, tokenStore } from "@/lib/client";
-import { OPTION_LETTERS, PAPERS, type PaperKey, type SubmitReason } from "@/lib/papers";
+import { OPTION_LETTERS, PAPERS, departmentTitle, type DepartmentKey, type PaperKey, type SubmitReason } from "@/lib/papers";
 
 interface ExamItem {
   text: string;
@@ -20,6 +20,7 @@ interface ExamData {
   id: string;
   name: string;
   employeeId: string;
+  department: DepartmentKey | null;
   paper: PaperKey;
   status: "in_progress" | "submitted";
   expiresAt: string;
@@ -253,7 +254,7 @@ export default function ExamPage() {
         <Brand compact />
         <div className="exam-bar-mid">
           <strong>{meta.label}: {meta.title}</strong>
-          <span>{data.name} · {data.employeeId}</span>
+          <span>{data.name} · {data.employeeId}{data.department ? ` · ${departmentTitle(data.department)}` : ""}</span>
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <div className={`timer ${remaining !== null && remaining < 60_000 ? "warn" : ""}`} aria-live="off">

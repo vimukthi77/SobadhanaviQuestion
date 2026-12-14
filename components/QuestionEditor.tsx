@@ -3,28 +3,38 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { IconAlert, IconCheck } from "./Icons";
-import { OPTION_LETTERS, PAPERS, PAPER_KEYS, type PaperKey } from "@/lib/papers";
+import { DEPARTMENTS, DEPARTMENT_KEYS, OPTION_LETTERS, PAPERS, PAPER_KEYS, type DepartmentKey, type PaperKey } from "@/lib/papers";
 
 export interface QuestionInput {
   id?: string;
   paper: PaperKey;
+  /** Required for technical questions; ignored for safety questions. */
+  department: DepartmentKey | null;
   text: string;
   options: string[];
   correctIndex: number;
 }
 
-const blank = (paper: PaperKey): QuestionInput => ({ paper, text: "", options: ["", "", "", "", ""], correctIndex: -1 });
+const blank = (paper: PaperKey, department: DepartmentKey | null = null): QuestionInput => ({
+  paper,
+  department: paper === "technical" ? department : null,
+  text: "",
+  options: ["", "", "", "", ""],
+  correctIndex: -1,
+});
 
 export default function QuestionEditor({
   open,
   initial,
   defaultPaper,
+  defaultDepartment = null,
   onClose,
   onSave,
 }: {
   open: boolean;
   initial: QuestionInput | null;
   defaultPaper: PaperKey;
+  defaultDepartment?: DepartmentKey | null;
   onClose: () => void;
   onSave: (q: QuestionInput, addAnother: boolean) => Promise<boolean>;
 }) {
@@ -34,12 +44,13 @@ export default function QuestionEditor({
 
   useEffect(() => {
     if (open) {
-      setQ(initial ? { ...initial, options: [...initial.options] } : blank(defaultPaper));
+      setQ(initial ? { ...initial, options: [...initial.options] } : blank(defaultPaper, defaultDepartment));
       setError("");
     }
-  }, [open, initial, defaultPaper]);
+  }, [open, initial, defaultPaper, defaultDepartment]);
 
   function validate() {
+    if (q.paper === "technical" && !q.department) return "Select the department for this technical question.";
     if (!q.text.trim()) return "Enter the question text.";
     if (q.options.some((o) => !o.trim())) return "Fill in all five answer options.";
     if (new Set(q.options.map((o) => o.trim().toLowerCase())).size !== 5) return "Answer options must be different from each other.";
@@ -53,7 +64,7 @@ export default function QuestionEditor({
     setBusy(true);
     const ok = await onSave(q, addAnother);
     setBusy(false);
-    if (ok && addAnother) setQ(blank(q.paper));
+    if (ok && addAnother) setQ(blank(q.paper, q.department));
   }
 
   return (
@@ -86,6 +97,18 @@ export default function QuestionEditor({
             ))}
           </div>
         </div>
+        {q.paper === "technical" && (
+          <div className="field">
+            <label>Department</label>
+            <div className="seg" style={{ alignSelf: "flex-start", flexWrap: "wrap" }}>
+              {DEPARTMENT_KEYS.map((d) => (
+                <button key={d} type="button" className={q.department === d ? "on" : ""} onClick={() => setQ({ ...q, department: d })}>
+                  {DEPARTMENTS[d].title}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="qtext">Question</label>
           <textarea

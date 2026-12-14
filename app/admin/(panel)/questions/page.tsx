@@ -7,7 +7,7 @@ import BulkImport from "@/components/BulkImport";
 import { useToast } from "@/components/Toast";
 import { IconAlert, IconEdit, IconList, IconPlus, IconRefresh, IconSearch, IconTrash, IconUpload, IconX } from "@/components/Icons";
 import { api } from "@/lib/client";
-import { OPTION_LETTERS, PAPERS, PAPER_KEYS, type PaperKey } from "@/lib/papers";
+import { DEPARTMENTS, DEPARTMENT_KEYS, OPTION_LETTERS, PAPERS, PAPER_KEYS, type DepartmentKey, type PaperKey } from "@/lib/papers";
 
 interface Question extends QuestionInput {
   id: string;
@@ -15,6 +15,7 @@ interface Question extends QuestionInput {
 }
 
 type Filter = "all" | PaperKey;
+type DeptFilter = "all" | DepartmentKey | "none";
 const PAGE = 50;
 
 export default function QuestionsPage() {
@@ -22,6 +23,7 @@ export default function QuestionsPage() {
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [dept, setDept] = useState<DeptFilter>("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [limit, setLimit] = useState(PAGE);
@@ -45,7 +47,10 @@ export default function QuestionsPage() {
     load();
   }, [load]);
 
-  useEffect(() => setLimit(PAGE), [filter, search]);
+  useEffect(() => setLimit(PAGE), [filter, dept, search]);
+  useEffect(() => {
+    if (filter !== "technical") setDept("all");
+  }, [filter]);
 
   const filtered = useMemo(() => {
     if (!questions) return [];
@@ -53,15 +58,17 @@ export default function QuestionsPage() {
     return questions.filter(
       (q) =>
         (filter === "all" || q.paper === filter) &&
+        (filter !== "technical" || dept === "all" || (dept === "none" ? !q.department : q.department === dept)) &&
         (!s || q.text.toLowerCase().includes(s) || q.options.some((o) => o.toLowerCase().includes(s))),
     );
-  }, [questions, filter, search]);
+  }, [questions, filter, dept, search]);
 
   const counts = useMemo(() => {
-    const c = { all: 0, technical: 0, safety: 0 };
+    const c = { all: 0, technical: 0, safety: 0, operation: 0, mechanical: 0, electrical: 0, none: 0 };
     questions?.forEach((q) => {
       c.all++;
       c[q.paper]++;
+      if (q.paper === "technical") c[q.department ?? "none"]++;
     });
     return c;
   }, [questions]);
@@ -69,6 +76,7 @@ export default function QuestionsPage() {
   const visible = filtered.slice(0, limit);
   const allVisibleSelected = filtered.length > 0 && filtered.every((q) => selected.has(q.id));
   const defaultPaper: PaperKey = filter === "all" ? "technical" : filter;
+  const defaultDepartment: DepartmentKey | null = dept === "all" || dept === "none" ? null : dept;
 
   function toggle(id: string) {
     setSelected((s) => {
@@ -90,7 +98,7 @@ export default function QuestionsPage() {
 
   async function save(q: QuestionInput, addAnother: boolean) {
     try {
-      const body = { paper: q.paper, text: q.text, options: q.options, correctIndex: q.correctIndex };
+      const body = { paper: q.paper, department: q.department, text: q.text, options: q.options, correctIndex: q.correctIndex };
       if (q.id) await api(`/api/admin/questions/${q.id}`, { method: "PUT", json: body });
       else await api("/api/admin/questions", { method: "POST", json: body });
       toast(q.id ? "Question updated" : "Question added", "success");
@@ -103,13 +111,18 @@ export default function QuestionsPage() {
     }
   }
 
-  async function importMany(paper: PaperKey, list: { text: string; options: string[]; correctIndex: number }[]) {
+  async function importMany(
+    paper: PaperKey,
+    department: DepartmentKey | null,
+    list: { text: string; options: string[]; correctIndex: number }[],
+  ) {
     try {
       const res = await api<{ created: number }>("/api/admin/questions", {
         method: "POST",
-        json: { questions: list.map((q) => ({ ...q, paper })) },
+        json: { questions: list.map((q) => ({ ...q, paper, department })) },
       });
-      toast(`${res.created} questions added to ${PAPERS[paper].title}`, "success");
+      const where = paper === "technical" && department ? `${PAPERS[paper].title} (${DEPARTMENTS[department].title})` : PAPERS[paper].title;
+      toast(`${res.created} questions added to ${where}`, "success");
       load();
       return true;
     } catch (e) {
@@ -144,6 +157,19 @@ export default function QuestionsPage() {
         json: { action: "move", paper, ids: [...selected] },
       });
       toast(`${res.affected} question${res.affected === 1 ? "" : "s"} moved to ${PAPERS[paper].title}`, "success");
+      load();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  }
+
+  async function assignDepartment(department: DepartmentKey) {
+    try {
+      const res = await api<{ affected: number }>("/api/admin/questions/bulk", {
+        method: "POST",
+        json: { action: "department", department, ids: [...selected] },
+      });
+      toast(`${res.affected} question${res.affected === 1 ? "" : "s"} set to ${DEPARTMENTS[department].title} (Technical)`, "success");
       load();
     } catch (e) {
       toast((e as Error).message, "error");
@@ -185,17 +211,39 @@ export default function QuestionsPage() {
           Select all
         </label>
         <button className="icon-btn" onClick={load} title="Refresh" aria-label="Refresh"><IconRefresh size={17} /></button>
+        {filter === "technical" && (
+          <div className="seg" style={{ flexWrap: "wrap" }}>
+            {(["all", ...DEPARTMENT_KEYS, ...(counts.none ? ["none"] : [])] as DeptFilter[]).map((k) => (
+              <button key={k} className={dept === k ? "on" : ""} onClick={() => setDept(k)}>
+                {k === "all" ? "All departments" : k === "none" ? "No department" : DEPARTMENTS[k].title} ({k === "all" ? counts.technical : counts[k]})
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      {counts.none > 0 && (
+        <div className="notice notice-warn" style={{ marginBottom: 16 }}>
+          <IconAlert size={18} />
+          <span>
+            {counts.none} technical question{counts.none === 1 ? " has" : "s have"} no department and will not be used in examinations.
+            Select them (Technical → No department) and use <strong>Set department</strong>.
+          </span>
+        </div>
+      )}
 
       {selected.size > 0 && (
         <div className="selection-bar">
           <strong>{selected.size} selected</strong>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {PAPER_KEYS.map((k) => (
-              <button key={k} className="btn btn-ghost btn-sm" onClick={() => moveSelected(k)}>
-                Move to {PAPERS[k].label}
+            {DEPARTMENT_KEYS.map((d) => (
+              <button key={d} className="btn btn-ghost btn-sm" onClick={() => assignDepartment(d)} title={`Set department to ${DEPARTMENTS[d].title} (moves to Technical paper)`}>
+                Set department: {DEPARTMENTS[d].short}
               </button>
             ))}
+            <button className="btn btn-ghost btn-sm" onClick={() => moveSelected("safety")}>
+              Move to {PAPERS.safety.label}
+            </button>
             <button className="btn btn-danger btn-sm" onClick={() => setToDelete([...selected])}>
               <IconTrash size={16} /> Delete selected
             </button>
@@ -231,6 +279,11 @@ export default function QuestionsPage() {
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 8, marginBottom: 6 }}>
                   <span className={`badge ${q.paper === "technical" ? "badge-primary" : "badge-navy"}`}>{PAPERS[q.paper].label} · {PAPERS[q.paper].title.replace(" Examination", "")}</span>
+                  {q.paper === "technical" && (
+                    q.department
+                      ? <span className="badge badge-muted">{DEPARTMENTS[q.department].title}</span>
+                      : <span className="badge badge-progress">No department</span>
+                  )}
                 </div>
                 <div className="q-title">{q.text}</div>
                 <div className="q-opts">
@@ -263,10 +316,11 @@ export default function QuestionsPage() {
         open={editor.open}
         initial={editor.question}
         defaultPaper={defaultPaper}
+        defaultDepartment={defaultDepartment}
         onClose={() => setEditor({ open: false, question: null })}
         onSave={save}
       />
-      <BulkImport open={importOpen} defaultPaper={defaultPaper} onClose={() => setImportOpen(false)} onImport={importMany} />
+      <BulkImport open={importOpen} defaultPaper={defaultPaper} defaultDepartment={defaultDepartment} onClose={() => setImportOpen(false)} onImport={importMany} />
 
       <Modal
         open={toDelete !== null}

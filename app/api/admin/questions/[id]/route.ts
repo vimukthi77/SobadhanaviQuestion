@@ -11,7 +11,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   if (!v.ok) return fail(v.error);
   try {
     const db = await getDb();
-    const res = await questionsCol(db).updateOne({ _id: id }, { $set: { ...v.value, updatedAt: new Date() } });
+    const update = v.value.department
+      ? { $set: { ...v.value, updatedAt: new Date() } }
+      : { $set: { ...v.value, updatedAt: new Date() }, $unset: { department: "" as const } };
+    const res = await questionsCol(db).updateOne({ _id: id }, update);
     if (res.matchedCount === 0) return fail("Question not found", 404);
     return ok({ ok: true });
   } catch (err) {

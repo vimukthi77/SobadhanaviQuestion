@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { IconAlert, IconClock, IconUsers, IconVideo, IconVideoOff } from "@/components/Icons";
 import { api } from "@/lib/client";
-import { PAPERS, type PaperKey } from "@/lib/papers";
+import { PAPERS, departmentTitle, type DepartmentKey, type PaperKey } from "@/lib/papers";
 import { rtcConfig, waitForIceGathering } from "@/lib/webrtc";
 
 interface LiveCandidate {
   id: string;
   name: string;
   employeeId: string;
+  department: DepartmentKey | null;
   paper: PaperKey;
   startedAt: string;
   expiresAt: string;
@@ -115,7 +116,7 @@ function LiveTile({ c, expanded, onToggle }: { c: LiveCandidate; expanded: boole
       <div className="live-info">
         <div style={{ minWidth: 0 }}>
           <strong className="live-name">{c.name}</strong>
-          <span className="muted">{c.employeeId} · {meta.label}</span>
+          <span className="muted">{c.employeeId} · {departmentTitle(c.department)} · {meta.label}</span>
         </div>
         <div className="live-meta">
           <span><IconClock size={14} /> {minutesLeft(c.expiresAt)} min</span>
