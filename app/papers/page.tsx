@@ -6,11 +6,12 @@ import Brand from "@/components/Brand";
 import Modal from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import {
-  IconAlert, IconArrowRight, IconCheck, IconClock, IconCpu, IconDownload, IconEye, IconFile, IconLock, IconLogout, IconShield,
+  IconAlert, IconArrowRight, IconCheck, IconClock, IconCpu, IconDownload, IconEye, IconFile, IconLock, IconLogout, IconShield, IconVideo,
 } from "@/components/Icons";
 import { api, candidateStore, formatDate, formatPercent, tokenStore, type Candidate } from "@/lib/client";
 import { PAPERS, PAPER_KEYS, type PaperKey } from "@/lib/papers";
 import { downloadMarksSheet } from "@/lib/pdf";
+import { CAMERA_CONSTRAINTS, cameraErrorMessage, cameraUnsupportedReason } from "@/lib/webrtc";
 
 interface PaperInfo {
   key: PaperKey;
@@ -23,6 +24,7 @@ interface PapersResponse {
   papers: PaperInfo[];
   maxAnswerSelections: number;
   autoSubmitOnTabSwitch: boolean;
+  cameraMonitoring: boolean;
 }
 interface AttemptSummary {
   id: string;
@@ -74,6 +76,23 @@ export default function PapersPage() {
   async function start(paper: PaperKey) {
     if (!candidate) return;
     setStarting(true);
+    // Ask for camera permission before the timer starts.
+    if (info?.cameraMonitoring) {
+      const unsupported = cameraUnsupportedReason();
+      if (unsupported) {
+        toast(unsupported, "error");
+        setStarting(false);
+        return;
+      }
+      try {
+        const s = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+        s.getTracks().forEach((t) => t.stop());
+      } catch (e) {
+        toast(cameraErrorMessage(e), "error");
+        setStarting(false);
+        return;
+      }
+    }
     try {
       const res = await api<{ id: string; token: string }>("/api/candidate/start", {
         method: "POST",
@@ -255,6 +274,9 @@ export default function PapersPage() {
             <li><IconClock size={18} /> You have {paperInfo(confirm)?.durationMinutes} minutes. The paper is submitted automatically when time runs out.</li>
             <li><IconCheck size={18} /> The minimum passing mark is {paperInfo(confirm)?.passMark}%.</li>
             <li><IconLock size={18} /> You may select an answer up to {info.maxAnswerSelections} time{info.maxAnswerSelections > 1 ? "s" : ""} per question. After that the answer is locked and cannot be changed.</li>
+            {info.cameraMonitoring && (
+              <li><IconVideo size={18} /> Your camera must stay on during the examination. The administrator can watch it live. Video is not recorded. Your browser will ask for camera permission when you begin.</li>
+            )}
             {info.autoSubmitOnTabSwitch && (
               <li><IconAlert size={18} /> Do not switch browser tabs, minimise the window or reload the page. Doing so will submit your paper immediately.</li>
             )}

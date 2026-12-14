@@ -26,6 +26,8 @@ export async function getDb(): Promise<Db> {
       db.collection("attempts").createIndex({ employeeId: 1, paper: 1 }),
       db.collection("attempts").createIndex({ status: 1, paper: 1 }),
       db.collection("attempts").createIndex({ startedAt: -1 }),
+      db.collection("live_sessions").createIndex({ attemptId: 1, createdAt: -1 }),
+      db.collection("live_sessions").createIndex({ createdAt: 1 }, { expireAfterSeconds: 300 }),
     ])
       .then(() => undefined)
       .catch(() => {

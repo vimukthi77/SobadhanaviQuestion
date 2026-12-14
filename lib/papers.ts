@@ -36,6 +36,8 @@ export interface Settings {
   papers: Record<PaperKey, PaperSettings>;
   maxAnswerSelections: number;
   autoSubmitOnTabSwitch: boolean;
+  /** Candidates must turn on their camera; administrators can watch it live (never recorded). */
+  cameraMonitoring: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   maxAnswerSelections: 3,
   autoSubmitOnTabSwitch: true,
+  cameraMonitoring: false,
 };
 
 export function isPaperKey(v: unknown): v is PaperKey {

@@ -2,6 +2,7 @@
 
 import { OPTION_LETTERS, PAPERS, SUBMIT_REASON_LABEL, type PaperKey, type SubmitReason } from "./papers";
 import { formatDate, formatPercent } from "./client";
+import { LOGO_SRC } from "@/components/Logo";
 
 const NAVY: [number, number, number] = [0, 16, 91];
 const PRIMARY: [number, number, number] = [96, 97, 182];
@@ -9,25 +10,21 @@ const MUTED: [number, number, number] = [93, 101, 133];
 const GREEN: [number, number, number] = [31, 138, 91];
 const RED: [number, number, number] = [192, 57, 43];
 
-function drawLogo(doc: import("jspdf").jsPDF, x: number, y: number, size: number) {
-  const k = size / 48;
-  const X = (v: number) => x + v * k;
-  const Y = (v: number) => y + v * k;
-  doc.setFillColor(...PRIMARY);
-  doc.roundedRect(X(8), Y(4), 32 * k, 40 * k, 4 * k, 4 * k, "F");
-  doc.setFillColor(255, 255, 255);
-  doc.triangle(X(29), Y(4), X(40.5), Y(3.5), X(40.5), Y(15.5), "F");
-  doc.setFillColor(176, 176, 219);
-  doc.triangle(X(29), Y(4), X(29), Y(15), X(40), Y(15), "F");
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(X(14), Y(14), 10 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
-  doc.roundedRect(X(14), Y(21), 20 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
-  doc.roundedRect(X(14), Y(27), 14 * k, 2.6 * k, 1.3 * k, 1.3 * k, "F");
-  doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(3 * k);
-  doc.setLineCap("round");
-  doc.setLineJoin("round");
-  doc.lines([[3.5 * k, 3.5 * k], [7.5 * k, -7.5 * k]], X(15.5), Y(35.5));
+// Rasterises the logo image (any browser-supported format) to a PNG data URL for jsPDF.
+async function loadLogo(): Promise<string | null> {
+  try {
+    const img = new Image();
+    img.src = LOGO_SRC;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    const scale = 256 / Math.max(img.naturalWidth || 256, img.naturalHeight || 256);
+    canvas.width = Math.round((img.naturalWidth || 256) * scale);
+    canvas.height = Math.round((img.naturalHeight || 256) * scale);
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/png");
+  } catch {
+    return null;
+  }
 }
 
 async function createDoc(title: string, subtitle: string) {
@@ -36,7 +33,13 @@ async function createDoc(title: string, subtitle: string) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const w = doc.internal.pageSize.getWidth();
 
-  drawLogo(doc, 14, 9, 22);
+  const logo = await loadLogo();
+  if (logo) {
+    const props = doc.getImageProperties(logo);
+    const ratio = props.width / props.height;
+    const h = Math.min(22, 60 / ratio);
+    doc.addImage(logo, "PNG", 14, 9 + (22 - h) / 2, h * ratio, h);
+  }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
   doc.setTextColor(...NAVY);

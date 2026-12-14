@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Brand from "@/components/Brand";
 import Modal from "@/components/Modal";
 import { useToast } from "@/components/Toast";
-import { IconAlert, IconArrowLeft, IconArrowRight, IconCheck, IconClock, IconFlag, IconLock } from "@/components/Icons";
+import { CameraPreview, useCandidateCamera } from "@/components/CandidateCamera";
+import { IconAlert, IconArrowLeft, IconArrowRight, IconCheck, IconClock, IconFlag, IconLock, IconVideo } from "@/components/Icons";
 import { api, ApiError, tokenStore } from "@/lib/client";
 import { OPTION_LETTERS, PAPERS, type PaperKey, type SubmitReason } from "@/lib/papers";
 
@@ -26,6 +27,7 @@ interface ExamData {
   total: number;
   maxSelections: number;
   autoSubmitOnTabSwitch: boolean;
+  cameraRequired: boolean;
   items: ExamItem[];
 }
 
@@ -59,6 +61,15 @@ export default function ExamPage() {
   const leftTabRef = useRef(false);
 
   const submitUrl = `/api/attempts/${id}/submit`;
+
+  const cameraRequired = !!data?.cameraRequired;
+  const camera = useCandidateCamera(id, tokenRef, cameraRequired && !submitting && !leftTab);
+  const startCamera = camera.start;
+  const cameraBlocked = cameraRequired && camera.status !== "live";
+
+  useEffect(() => {
+    if (cameraRequired) startCamera();
+  }, [cameraRequired, startCamera]);
 
   // ---------- Load ----------
   useEffect(() => {
@@ -199,7 +210,7 @@ export default function ExamPage() {
   useEffect(() => {
     if (!data) return;
     const onKey = (e: KeyboardEvent) => {
-      if (confirmOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (confirmOpen || cameraBlocked || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toUpperCase();
       const idx = OPTION_LETTERS.indexOf(k);
       if (idx >= 0) choose(idx);
@@ -208,7 +219,7 @@ export default function ExamPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [data, choose, confirmOpen]);
+  }, [data, choose, confirmOpen, cameraBlocked]);
 
   // ---------- Render ----------
   if (error) {
@@ -308,6 +319,7 @@ export default function ExamPage() {
         </section>
 
         <aside className="side">
+          {data.cameraRequired && <CameraPreview stream={camera.stream} status={camera.status} />}
           <div className="glass card">
             <div className="section-title" style={{ marginBottom: 4 }}>
               <h3 style={{ fontSize: 16 }}>Questions</h3>
@@ -366,6 +378,26 @@ export default function ExamPage() {
           </div>
         )}
       </Modal>
+
+      {cameraBlocked && !submitting && !leftTab && (
+        <div className="overlay-center">
+          <div className="glass-strong card" style={{ textAlign: "center", display: "grid", gap: 14, justifyItems: "center", maxWidth: 440 }}>
+            <div className="empty-icon" style={{ width: 56, height: 56, borderRadius: 18, display: "grid", placeItems: "center", background: "var(--primary-100)", color: "var(--primary)" }}>
+              <IconVideo size={26} />
+            </div>
+            <h3>Camera required</h3>
+            <p className="muted">
+              This examination is monitored live by the administrator. Your camera must stay on while you answer.
+              Video is not recorded.
+            </p>
+            {camera.error && <div className="notice notice-error" style={{ textAlign: "left" }}><IconAlert size={18} /> {camera.error}</div>}
+            <button className="btn btn-primary" onClick={camera.start} disabled={camera.status === "starting"}>
+              {camera.status === "starting" ? <span className="spinner" /> : <IconVideo size={18} />} Turn on camera
+            </button>
+            <p className="soft" style={{ fontSize: 12.5 }}>The timer keeps running while the camera is off.</p>
+          </div>
+        </div>
+      )}
 
       {(submitting || leftTab) && (
         <div className="overlay-center">

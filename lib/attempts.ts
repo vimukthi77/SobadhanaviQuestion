@@ -43,6 +43,10 @@ export interface AttemptDoc {
   passed?: boolean;
   maxSelections: number;
   autoSubmitOnTabSwitch: boolean;
+  cameraRequired?: boolean;
+  /** Last camera heartbeat from the candidate's browser. */
+  cameraSeenAt?: Date;
+  cameraActive?: boolean;
 }
 
 /** Grace period for network latency after the timer reaches zero. */
@@ -128,6 +132,7 @@ async function buildAttempt(db: Db, name: string, employeeId: string, paper: Pap
     passMark: paperSettings.passMark,
     maxSelections: settings.maxAnswerSelections,
     autoSubmitOnTabSwitch: settings.autoSubmitOnTabSwitch,
+    cameraRequired: settings.cameraMonitoring,
   };
   await attemptsCol(db).insertOne(doc);
   return doc;
@@ -182,6 +187,7 @@ export function candidateView(a: AttemptDoc) {
     total: a.total,
     maxSelections: a.maxSelections,
     autoSubmitOnTabSwitch: a.autoSubmitOnTabSwitch,
+    cameraRequired: !!a.cameraRequired,
   };
   if (a.status === "in_progress") {
     return {

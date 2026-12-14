@@ -111,6 +111,12 @@ export const IconMenu = (p: P) => (
 export const IconFlag = (p: P) => (
   <Base {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></Base>
 );
+export const IconVideo = (p: P) => (
+  <Base {...p}><rect x="3" y="6" width="13" height="12" rx="3" /><path d="M16 10.5l5-3v9l-5-3" /></Base>
+);
+export const IconVideoOff = (p: P) => (
+  <Base {...p}><path d="M16 13.5l5 3v-9l-5 3M8 6h5a3 3 0 0 1 3 3v4M16 16.5A3 3 0 0 1 13 18H6a3 3 0 0 1-3-3V9a3 3 0 0 1 2-2.8M3 3l18 18" /></Base>
+);
 export const IconRefresh = (p: P) => (
   <Base {...p}><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5L20 16M20 20v-4h-4" /></Base>
 );

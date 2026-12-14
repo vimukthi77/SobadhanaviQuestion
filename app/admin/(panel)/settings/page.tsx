@@ -140,6 +140,16 @@ export default function SettingsPage() {
                 <span />
               </label>
             </div>
+            <div className="setting-row">
+              <div className="text">
+                <strong>Live camera monitoring</strong>
+                <span>Candidates must allow camera access before they begin and keep it on. You can watch them live under Live monitoring. Video is never recorded or stored.</span>
+              </div>
+              <label className="switch">
+                <input type="checkbox" checked={settings.cameraMonitoring} onChange={(e) => setSettings({ ...settings, cameraMonitoring: e.target.checked })} />
+                <span />
+              </label>
+            </div>
           </section>
         </>
       )}

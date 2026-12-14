@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Brand from "./Brand";
-import { IconGrid, IconHistory, IconList, IconLogout, IconMenu, IconSettings, IconUser, IconX } from "./Icons";
+import { IconGrid, IconHistory, IconList, IconLogout, IconMenu, IconSettings, IconUser, IconVideo, IconX } from "./Icons";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: IconGrid },
   { href: "/admin/questions", label: "Questions", icon: IconList },
+  { href: "/admin/live", label: "Live monitoring", icon: IconVideo },
   { href: "/admin/history", label: "Results history", icon: IconHistory },
   { href: "/admin/settings", label: "Settings", icon: IconSettings },
 ];

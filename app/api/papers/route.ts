@@ -27,6 +27,7 @@ export async function GET() {
       papers,
       maxAnswerSelections: settings.maxAnswerSelections,
       autoSubmitOnTabSwitch: settings.autoSubmitOnTabSwitch,
+      cameraMonitoring: settings.cameraMonitoring,
     });
   } catch (err) {
     return serverError(err);

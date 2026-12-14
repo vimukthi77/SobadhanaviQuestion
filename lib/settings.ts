@@ -28,6 +28,8 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       typeof src.autoSubmitOnTabSwitch === "boolean"
         ? src.autoSubmitOnTabSwitch
         : DEFAULT_SETTINGS.autoSubmitOnTabSwitch,
+    cameraMonitoring:
+      typeof src.cameraMonitoring === "boolean" ? src.cameraMonitoring : DEFAULT_SETTINGS.cameraMonitoring,
   };
 }
 
